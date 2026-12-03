@@ -34,7 +34,9 @@ public static class LogExporter
                 }
 
                 var time = $"`{e.Time:HH:mm}`";
-                if (e.NameInText)
+                if (e.Recipient != null)
+                    sb.AppendLine($"{time} **{Escape(e.Name)} >> {Escape(e.Recipient)}:** {Escape(e.Text)}");
+                else if (e.NameInText)
                     sb.AppendLine($"{time} *{Escape(e.Text)}*");
                 else if (e.IsEmote)
                     sb.AppendLine($"{time} ***{Escape(e.Name)}*** *{Escape(e.Text)}*");
@@ -53,7 +55,10 @@ public static class LogExporter
             foreach (var e in lines)
             {
                 var time = $"[{e.Time:yyyy-MM-dd HH:mm}]";
-                var body = e.NameInText ? e.Text : e.IsEmote ? $"{e.Name} {e.Text}" : $"{e.Name}: {e.Text}";
+                var body = e.Recipient != null ? $"{e.Name} >> {e.Recipient}: {e.Text}"
+                    : e.NameInText ? e.Text
+                    : e.IsEmote ? $"{e.Name} {e.Text}"
+                    : $"{e.Name}: {e.Text}";
                 sb.AppendLine($"{time} {body}");
             }
         }

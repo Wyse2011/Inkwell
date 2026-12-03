@@ -908,6 +908,12 @@ public sealed class PadView
                     segments.Add((e.Text, textColor));
                 }
             }
+            else if (e.Recipient != null)
+            {
+                // A tell you sent, shown like the game does: "You >> Bob Smith: text".
+                segments.Add(($"{e.Name} >> {e.Recipient}:", personColor));
+                segments.Add((e.Text, textColor));
+            }
             else
             {
                 segments.Add((e.IsEmote ? e.Name : e.Name + ":", personColor));
@@ -969,7 +975,7 @@ public sealed class PadView
         changed |= ImGui.Checkbox("Free Company", ref config.ExportFreeCompany);
         changed |= ImGui.Checkbox("Linkshells", ref config.ExportLinkshells);
         ImGui.SameLine(150);
-        changed |= ImGui.Checkbox("Tells", ref config.ExportTells);
+        changed |= ImGui.Checkbox("Tells (in and out)", ref config.ExportTells);
 
         // ---- Time ----
         ImGui.Spacing();

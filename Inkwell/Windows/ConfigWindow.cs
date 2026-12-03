@@ -75,6 +75,11 @@ public sealed class ConfigWindow : Window
             ImGui.SameLine();
             changed |= ImGui.Checkbox("Linkshells", ref config.LogLinkshells);
             changed |= ImGui.Checkbox("Incoming tells", ref config.LogTells);
+            ImGui.SameLine();
+            changed |= ImGui.Checkbox("Outgoing tells", ref config.LogTellsOutgoing);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Tells you send show in pads that include the person you sent them to.\n" +
+                                 "Needs \"Include my own messages\" below.");
 
             ImGui.Spacing();
             changed |= ImGui.Checkbox("Include my own messages (to follow the whole conversation)", ref config.LogIncludeSelf);

@@ -57,6 +57,7 @@ public class Configuration : IPluginConfiguration
     public bool LogFreeCompany = true;
     public bool LogLinkshells = false;
     public bool LogTells = true;
+    public bool LogTellsOutgoing = true;
     public bool NotifyOnlyWhenUnfocused = true;
     public bool LogColorByPerson = true;
     public bool LogWholeLineByPerson = false;

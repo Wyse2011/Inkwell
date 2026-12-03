@@ -16,8 +16,10 @@ namespace Inkwell.Snoop;
 /// <param name="ColorKey">Theme key of the channel color.</param>
 /// <param name="IsEmote">Emote lines read "Name does a thing" rather than "Name: text".</param>
 /// <param name="NameInText">Standard emotes ("Bob waves to you.") already contain the name.</param>
+/// <param name="Recipient">For tells you sent: who you sent it to. Null for everything else.</param>
 public sealed record LogEntry(
-    DateTime Time, string Name, string Text, string ColorKey, bool IsEmote, bool NameInText, bool IsSelf);
+    DateTime Time, string Name, string Text, string ColorKey, bool IsEmote, bool NameInText, bool IsSelf,
+    string? Recipient = null);
 
 /// <summary>
 /// Listens to the game's chat and keeps recent lines from players, so a pad can show everything
@@ -61,8 +63,10 @@ public sealed unsafe class ChatLog : IDisposable
             for (int i = entries.Count - 1; i >= 0 && result.Count < max; i--)
             {
                 var e = entries[i];
-                if (e.IsSelf ? includeSelf : names.Contains(e.Name))
-                    result.Add(e);
+                var wanted = e.Recipient != null
+                    ? includeSelf && names.Contains(e.Recipient)   // Your tell: only where its recipient is watched.
+                    : e.IsSelf ? includeSelf : names.Contains(e.Name);
+                if (wanted) result.Add(e);
             }
             result.Reverse();
             return result;
@@ -246,6 +250,16 @@ public sealed unsafe class ChatLog : IDisposable
         var channel = Classify(type);
         if (channel == null || !IsChannelLogged(channel.Value.Group)) return false;
 
+        // A tell you sent: the "sender" shown by the game is actually who it went to.
+        if (channel.Value.Group == ChannelGroup.OutgoingTell)
+        {
+            var to = sender.Payloads.OfType<PlayerPayload>().FirstOrDefault()?.PlayerName ?? CleanName(sender.TextValue);
+            var said = message.TextValue.Trim();
+            if (string.IsNullOrWhiteSpace(to) || said.Length == 0) return false;
+            entry = new LogEntry(time, "You", said, channel.Value.ColorKey, false, false, true, to.Trim());
+            return true;
+        }
+
         // Players are identified by the link payload on their name. Your own lines have none.
         var player = sender.Payloads.OfType<PlayerPayload>().FirstOrDefault();
         var isStandardEmote = type == XivChatType.StandardEmote;
@@ -264,7 +278,7 @@ public sealed unsafe class ChatLog : IDisposable
         return true;
     }
 
-    private enum ChannelGroup { Say, Emote, YellShout, Party, FreeCompany, Linkshell, Tell }
+    private enum ChannelGroup { Say, Emote, YellShout, Party, FreeCompany, Linkshell, Tell, OutgoingTell }
 
     private bool IsChannelLogged(ChannelGroup group) => group switch
     {
@@ -275,6 +289,7 @@ public sealed unsafe class ChatLog : IDisposable
         ChannelGroup.FreeCompany => config.LogFreeCompany,
         ChannelGroup.Linkshell => config.LogLinkshells,
         ChannelGroup.Tell => config.LogTells,
+        ChannelGroup.OutgoingTell => config.LogTellsOutgoing,
         _ => false,
     };
 
@@ -293,6 +308,7 @@ public sealed unsafe class ChatLog : IDisposable
         XivChatType.CrossLinkShell4 or XivChatType.CrossLinkShell5 or XivChatType.CrossLinkShell6 or
         XivChatType.CrossLinkShell7 or XivChatType.CrossLinkShell8 => (ChannelGroup.Linkshell, "channel.cwls"),
         XivChatType.TellIncoming => (ChannelGroup.Tell, "channel.tell"),
+        XivChatType.TellOutgoing => (ChannelGroup.OutgoingTell, "channel.tell"),
         _ => null,
     };
 

@@ -1,11 +1,19 @@
 name: Build and Release
 
-# Run manually from the Actions tab: Actions > Build and Release > Run workflow.
+# Runs automatically every time you push to main (and can still be run by hand from the
+# Actions tab). A new release is published only when the version number in Inkwell.csproj
+# is one that hasn't been released yet, so pushing a README fix won't create a release.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -37,24 +45,30 @@ jobs:
             Invoke-WebRequest -Uri "https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt" -OutFile $dict
           }
 
-      - name: Read version from Inkwell.csproj
+      - name: Read version and check whether it's new
         id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           [xml]$proj = Get-Content Inkwell/Inkwell.csproj
           $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
           "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
+          gh release view "v$v" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0 -and "${{ github.event_name }}" -eq "push") {
+            "new=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "::notice::v$v is already released. Built to check the code, but no new release. Bump the version (release.cmd does this) to publish."
+          } else {
+            "new=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+          $global:LASTEXITCODE = 0
+
       - name: Build
         run: dotnet build Inkwell/Inkwell.csproj -c Release
 
-      - name: Upload lock file (commit this to the repo)
-        uses: actions/upload-artifact@v4
-        with:
-          name: packages-lock
-          path: Inkwell/packages.lock.json
-
       - name: Publish release
+        if: steps.version.outputs.new == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}

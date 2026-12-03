@@ -38,7 +38,7 @@ Quality-of-life changes on top of the Wordsmith-style workflow:
 
 - **Chat log for the people you're writing with (from Snooper).** Add people to a pad with
   **+ Target** (or by name), or turn on **Follow target**, and everything they say (say, emotes,
-  yells, party, FC, linkshells, tells) appears above your text, colored by channel, with your
+  yells, party, FC, linkshells, tells in both directions) appears above your text, colored by channel, with your
   own lines included if you like. Each pad has its own list of people, so one pad can follow
   your scene partner while another follows your party. Each person gets their own color
   (chosen automatically, or pick one with the swatch on their tag), and a small gap separates
@@ -167,27 +167,22 @@ The DLL ends up in `Inkwell/bin/x64/Debug/Inkwell.dll` (the exact path is printe
 
 After rebuilding, disable and re-enable the plugin in `/xlplugins` to reload it.
 
-## 4. Publish a release (makes the custom repository work)
+## 4. Publish a release
 
-The repository URL above reads `repo.json`, which points Dalamud at a file named `latest.zip`
-attached to the newest GitHub release. Until a release exists, the plugin will show up in
-`/xlplugins` but fail to install.
+Releases are automatic. Every push to `main` builds the plugin on GitHub, and if the version in
+`Inkwell/Inkwell.csproj` hasn't been released yet, it publishes a release with `latest.zip`,
+which is what the custom repository URL installs.
 
-1. Make sure `Inkwell/Dictionary/en_US.txt` exists on your machine so it gets packed into the zip.
-2. Build in Release mode:
-   ```
-   cd Inkwell
-   dotnet build -c Release
-   ```
-   The SDK's packager creates `Inkwell/bin/x64/Release/Inkwell/latest.zip` (the build output
-   shows the exact path).
-3. On GitHub, go to **Releases > Draft a new release**, create a tag such as `v0.1.0`, attach
-   `latest.zip` (keep that exact file name), and click **Publish release**.
+From the repository folder, run:
 
-To ship an update: bump `<Version>` in `Inkwell.csproj` and `AssemblyVersion` in `repo.json`
-to the same new number, commit, build in Release, and publish a new release with the new
-`latest.zip`. Dalamud compares those version numbers to decide when to offer an update. If you
-move to a newer Dalamud SDK, update `DalamudApiLevel` in `repo.json` to match.
+```
+.\release.cmd "What changed"
+```
+
+This bumps the version (in both `Inkwell.csproj` and `repo.json`), commits everything and
+pushes. Use `.\release.cmd "What changed" 0.18.0` to pick the version yourself. A plain
+`git push` without a version bump still builds (to check the code compiles) but doesn't create
+a new release.
 
 ## If it doesn't compile
 
